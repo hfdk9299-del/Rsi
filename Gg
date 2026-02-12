@@ -1,0 +1,173 @@
+-- BOS THANKS EVADE SCRIPT
+
+_G.ScriptEnabled = true
+_G.AutoJump = false
+_G.SpeedEnabled = false
+_G.ESPPlayers = false
+_G.ESPBots = false
+
+_G.JumpDelay = 0.25
+_G.WalkSpeed = 28
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+----------------------------------------------------------------
+-- GUI
+----------------------------------------------------------------
+local gui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+gui.Name = "BosThanksGUI"
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 280, 0, 420)
+frame.Position = UDim2.new(0, 20, 0.5, -210)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,14)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, -40, 0, 40)
+title.Position = UDim2.new(0, 10, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "bos thanks"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextXAlignment = Enum.TextXAlignment.Left
+
+local minimizeBtn = Instance.new("TextButton", frame)
+minimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+minimizeBtn.Position = UDim2.new(1, -35, 0, 5)
+minimizeBtn.Text = "-"
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.TextSize = 18
+minimizeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+minimizeBtn.AutoButtonColor = false
+Instance.new("UICorner", minimizeBtn).CornerRadius = UDim.new(0,8)
+
+local content = Instance.new("Frame", frame)
+content.Position = UDim2.new(0,0,0,40)
+content.Size = UDim2.new(1,0,1,-40)
+content.BackgroundTransparency = 1
+
+local minimized = false
+minimizeBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    content.Visible = not minimized
+    frame.Size = minimized and UDim2.new(0,280,0,45) or UDim2.new(0,280,0,420)
+    minimizeBtn.Text = minimized and "+" or "-"
+end)
+
+local function createButton(text, y)
+    local b = Instance.new("TextButton", content)
+    b.Size = UDim2.new(1,-20,0,36)
+    b.Position = UDim2.new(0,10,0,y)
+    b.BackgroundColor3 = Color3.fromRGB(45,45,45)
+    b.TextColor3 = Color3.fromRGB(255,255,255)
+    b.Font = Enum.Font.Gotham
+    b.TextSize = 14
+    b.Text = text
+    b.AutoButtonColor = false
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,10)
+    return b
+end
+
+local mainBtn  = createButton("สคริป : เปิด", 10)
+local jumpBtn  = createButton("Auto Jump : ปิด", 55)
+local speedBtn = createButton("Speed : ปิด", 100)
+local emoteBtn = createButton("Dance / Sit (เดินได้)", 155)
+local stopBtn  = createButton("Stop Emote", 200)
+
+----------------------------------------------------------------
+-- Button Logic
+----------------------------------------------------------------
+mainBtn.MouseButton1Click:Connect(function()
+    _G.ScriptEnabled = not _G.ScriptEnabled
+    mainBtn.Text = "สคริป : " .. (_G.ScriptEnabled and "เปิด" or "ปิด")
+end)
+
+jumpBtn.MouseButton1Click:Connect(function()
+    _G.AutoJump = not _G.AutoJump
+    jumpBtn.Text = "Auto Jump : " .. (_G.AutoJump and "เปิด" or "ปิด")
+end)
+
+speedBtn.MouseButton1Click:Connect(function()
+    _G.SpeedEnabled = not _G.SpeedEnabled
+    speedBtn.Text = "Speed : " .. (_G.SpeedEnabled and "เปิด" or "ปิด")
+end)
+
+----------------------------------------------------------------
+-- Move Emote System (Walk + Dance)
+----------------------------------------------------------------
+local emoteIds = {
+    "rbxassetid://507771019",   -- dance
+    "rbxassetid://2506281703"   -- sit
+}
+
+local emoteIndex = 1
+local currentTrack
+
+local function getHumanoid()
+    local c = LocalPlayer.Character
+    return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local function playMoveEmote()
+    local hum = getHumanoid()
+    if not hum then return end
+
+    local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+
+    if currentTrack then currentTrack:Stop() end
+
+    local anim = Instance.new("Animation")
+    anim.AnimationId = emoteIds[emoteIndex]
+
+    local track = animator:LoadAnimation(anim)
+    track.Priority = Enum.AnimationPriority.Action
+    track.Looped = true
+    track:Play()
+
+    currentTrack = track
+    emoteIndex = emoteIndex % #emoteIds + 1
+end
+
+local function stopEmote()
+    if currentTrack then
+        currentTrack:Stop()
+        currentTrack = nil
+    end
+end
+
+emoteBtn.MouseButton1Click:Connect(playMoveEmote)
+stopBtn.MouseButton1Click:Connect(stopEmote)
+
+----------------------------------------------------------------
+-- Main Loop
+----------------------------------------------------------------
+local lastJump = 0
+RunService.Heartbeat:Connect(function()
+    if not _G.ScriptEnabled then return end
+
+    local hum = getHumanoid()
+    if not hum then return end
+
+    if _G.SpeedEnabled then
+        hum.WalkSpeed = _G.WalkSpeed
+    end
+
+    if _G.AutoJump then
+        if hum.FloorMaterial ~= Enum.Material.Air then
+            if tick() - lastJump >= _G.JumpDelay then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                lastJump = tick()
+            end
+        end
+    end
+end)
